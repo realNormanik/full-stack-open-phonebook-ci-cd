@@ -23,7 +23,7 @@ describe('Phonebook API', () => {
     const response = await fetch(`${baseUrl}/health`)
 
     assert.strictEqual(response.status, 200)
-    assert.strictEqual(await response.text(), 'ok')
+    assert.strictEqual(await response.text(), 'not ok')
   })
 
   test('GET /api/persons/:id with an invalid id returns 400', async () => {

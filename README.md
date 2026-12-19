@@ -153,3 +153,4 @@ You can view a working version of the project here:
 - Use `key` props properly when rendering lists.
 - Avoid defining components inside other components to prevent unnecessary re-renders.
 - Always handle asynchronous errors gracefully.
+

@@ -4,7 +4,7 @@ test.describe('Phonebook', () => {
   test('front page can be opened', async ({ page }) => {
     await page.goto('')
     await expect(page.getByRole('heading', { name: 'Phonebook' })).toBeVisible()
-    await expect(page.getByText('Add a new contact')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Add a new contact' })).toBeVisible()
   })
 
   test('a new contact can be added and deleted', async ({ page }) => {

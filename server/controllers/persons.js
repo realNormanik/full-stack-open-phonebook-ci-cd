@@ -1,7 +1,6 @@
 const personsRouter = require("express").Router();
 const { MongoClient, ObjectId } = require("mongodb");
 
-// Jeden klient na instancję aplikacji (tworzony przy pierwszym użyciu)
 let client;
 let dbPromise;
 

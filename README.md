@@ -1,155 +1,189 @@
-# Full Stack Open 2024 - Part 2: Phonebook Application
+# Full Stack Open - Continuous Integration - Phonebook
 
-This documentation describes the step-by-step development of a phonebook application, following exercises **2.6-2.17** from the Full Stack Open course. The application is built using React and communicates with a backend JSON server.
+This project is the "Phonebook" application with its own CI/CD pipeline, created for exercises **21** and **22** of the [Full Stack Open: Continuous Integration](https://courses.mooc.fi/org/uh-cs/courses/full-stack-open-continuous-integration) course offered by the University of Helsinki. The application lets users list, search, add, update and delete contacts. The frontend is built with **React**, **Vite** and **Tailwind CSS**, the backend is an **Express** REST API with a **MongoDB** database, and linting, testing, deployment, versioning, notifications and health checks are automated with **GitHub Actions**.
+
+## 📜 Certificate of Completion
+
+After completing all the exercises of the course, I earned the following certificate from the University of Helsinki:
+
+**Continuous Integration Certificate**: [View Certificate](https://courses.mooc.fi/certificates/validate/nvhcy9757zvdv6a)
+
+## 🧰 Tech Stack
+
+| Area     | Technology                                    |
+| -------- | --------------------------------------------- |
+| Frontend | React, Vite, Tailwind CSS, Axios              |
+| Backend  | Node.js (22 or newer), Express                |
+| Database | MongoDB                                       |
+| Linting  | ESLint                                        |
+| Testing  | Node.js test runner (`node:test`), Playwright |
+| CI/CD    | GitHub Actions                                |
+| Hosting  | Render                                        |
 
 ## 🗂️ Project Structure
 
-The project is organized following the recommended structure for Full Stack Open submissions:
+The frontend is at the root of the repository and the backend is in the `server` directory:
 
 ```
-part2/
-├── countries
-├── courseinfo
-└── phonebook-frontend/
-    ├── public/
-    │   └── favicon.ico
-    ├── src/
-    │   ├── App.jsx
-    │   ├── index.css
-    │   ├── main.jsx
-    │   └── personService.jsx
-    ├── .gitignore
-    ├── eslint.config.js
-    ├── index.html
-    ├── package-lock.json
-    ├── package.json 
-    ├── README.md
-    └── vite.config.js
+full-stack-open-phonebook-ci-cd/
+├── .github/
+│   └── workflows/
+│       ├── health.yml
+│       └── pipeline.yml
+├── e2e-tests/
+│   └── phonebook.spec.js
+├── public/
+│   └── favicon.ico
+├── server/
+│   ├── controllers/
+│   │   └── persons.js
+│   ├── src/
+│   │   └── mongo.js
+│   ├── tests/
+│   │   └── api.test.js
+│   ├── eslint.config.js
+│   ├── index.js
+│   ├── package.json
+│   ├── README.md
+│   └── seed.js
+├── src/
+│   ├── App.jsx
+│   ├── index.css
+│   ├── main.jsx
+│   └── personService.jsx
+├── db.json
+├── eslint.config.js
+├── index.html
+├── package.json
+├── playwright.config.js
+├── README.md
+└── vite.config.js
 ```
 
-All course materials for "The Phonebook" exercises **2.6.–2.17.** are located inside the `phonebook-frontend` folder.
+## ✅ Pipeline Overview
+
+The `Deployment pipeline` workflow (`pipeline.yml`) runs on every push to `main` and on pull requests to `main`.
+
+| Job              | Depends on                                | What it does                                        |
+| ---------------- | ----------------------------------------- | --------------------------------------------------- |
+| `lint`           | -                                         | Lints the frontend and the backend                  |
+| `build`          | -                                         | Builds the frontend and uploads `dist` as an artifact |
+| `test`           | -                                         | Runs the backend tests                              |
+| `e2e`            | `build`                                   | Runs Playwright tests against a MongoDB service container |
+| `deploy`         | `lint`, `test`, `e2e`                     | Triggers a Render deploy hook                       |
+| `notify_success` | `deploy`                                  | Sends a success message to Discord                  |
+| `tag_release`    | `deploy`                                  | Creates a new patch version tag                     |
+| `notify_failure` | `lint`, `build`, `test`, `e2e`, `deploy`  | Reports a failed run to Discord                     |
+
+The `deploy`, `notify_success` and `tag_release` jobs run only after a push to `main`, and are skipped when a commit message contains `#skip`:
+
+```yaml
+if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+```
 
 ## ✅ Exercises Overview
 
-This part builds on the application from Part 2, expanding the component structure to support multiple courses and modularizing the code. Below is a summary of each exercise:
+During the development of the project in the Full Stack Open course, the following tasks were performed.
 
-### 2.6: The Phonebook, step 1
+### 21: Your own pipeline
 
-- Created a simple React application to manage a list of names.
-- Used the `useState` hook to manage the list of persons and the controlled input field for the new name.
-- Implemented a form with a submit handler to add a name to the list.
-- Prevented the default form submission using `event.preventDefault()`.
+- Combined the Phonebook frontend and backend from the earlier parts of the course in one new repository.
+- The Express server serves both the API and the production build of the frontend.
+- Added a `/health` endpoint, backend tests for the health check and request validation, and end-to-end tests for opening the front page and adding and deleting a contact.
+- Built the deployment pipeline with separate jobs for linting, building, testing, deployment, tagging and notifications.
+- Added a periodic health check (`health.yml`), which runs daily at 12:00 UTC or manually, with up to 3 attempts.
+- Checked the pipeline with pull requests, including a normal change, a `#skip` commit and a deliberately broken health check URL.
 
-### 2.7: The Phonebook, step 2
+### 22: Protect the main branch and ask for a pull request
 
-- Added logic to check if the name already exists in the list using the `some()` array method.
-- If the name already exists, used `alert()` to notify the user: `${newName} is already added to phonebook`.
+- Protected the `main` branch, so that code cannot be merged without a review, also by administrators.
+- Opened a pull request, asked `mattiluukkainen` for a code review and merged it after the review: [`Pull request`](https://github.com/realNormanik/full-stack-open-phonebook-ci-cd/pull/10)
 
-### 2.8: The Phonebook, step 3
+## 📬 API Endpoints
 
-- Expanded the form to include an input field for a phone number.
-- Introduced newNumber state to control the number input.
-- Modified the persons array to store both name and number properties.
-
-### 2.9: The Phonebook, step 4
-
-- Added a new input field outside the form to filter names.
-- Created `filter` state to track the search input.
-- Displayed only those persons whose names include the search term (case-insensitive).
-
-### 2.10: The Phonebook, step 5
-
-- Refactored the application into multiple components:
-  - `Filter`: handles the filtering input.
-  - `PersonForm`: handles the form for adding new entries.
-  - `Persons`: displays the list of persons.
-- Maintained all state and event handlers in the `App` component.
-
-### 2.11: The Phonebook, step 6
-
-- Created a `db.json` file with initial data.
-- Started a `json-server` on port 3001.
-- Fetched the initial list of persons from `http://localhost:3001/persons` using `axios` inside a `useEffect()` hook.
-
-### 2.12: The Phonebook, step 7
-
-- Modified the form submission to send a POST request using `axios` to add new persons to the backend.
-- Ensured that the local state updates only after a successful response.
-
-### 2.13: The Phonebook, step 8
-
-- Created a separate module `personService.js` to handle HTTP operations (GET, POST, PUT, DELETE).
-- Refactored the application to use `personService` for all backend communication.
-
-### 2.14: The Phonebook, step 9
-
-- Added a delete button for each person in the list.
-- Confirmed deletion with `window.confirm()`.
-- Sent a DELETE request using `axios` to remove the person from the backend.
-- Updated the local state after successful deletion.
-
-### 2.15: The Phonebook, step 10
-
-- Modified the form submission logic:
-  - If a name already exists, prompt the user to confirm updating the number.
-  - If confirmed, send a PUT request using axios to update the number.
-
-### 2.16: Phonebook, step 11
-
-- Implemented a notification system to display messages after actions (e.g., adding or updating a person).
-- Notifications disappear after a few seconds using `setTimeout()`.
-- Used green color for successful notifications.
-
-### 2.17: Phonebook, step 12
-
-- Handled errors that occur when updating a person who no longer exists on the server.
-- Displayed an error notification in red when a request fails (e.g., 404 Not Found).
-- Ensured the application continues to function without crashing.
+| Method | Endpoint           | Description                  |
+| ------ | ------------------ | ---------------------------- |
+| GET    | `/api/persons`     | Returns all contacts         |
+| GET    | `/api/persons/:id` | Returns one contact          |
+| POST   | `/api/persons`     | Adds a contact               |
+| PUT    | `/api/persons/:id` | Updates a contact            |
+| DELETE | `/api/persons/:id` | Deletes a contact            |
+| GET    | `/health`          | Health check, returns `ok`   |
 
 ## 💻 Installation and Running
 
-Follow these steps to run the project locally:
+You need Node.js 22 or newer and a MongoDB database (local or MongoDB Atlas).
 
-1. Clone the repository:
-
-```bash
-git clone https://github.com/realNormanik/full-stack-open.git
-```
-
-2. Navigate to the project directory:
+1. Clone the repository and go to its directory:
 
 ```bash
-cd full-stack-open/part2/phonebook-frontend
+git clone https://github.com/realNormanik/full-stack-open-phonebook-ci-cd.git
+cd full-stack-open-phonebook-ci-cd
 ```
 
-3. Install the dependencies:
+2. Install the dependencies of the frontend and the backend:
 
 ```bash
 npm install
+npm install --prefix server
 ```
 
-4. Start the JSON server:
+3. Create the file `server/.env`:
+
+```
+MONGODB_URI=<your MongoDB connection string>
+MONGODB_NAME=<your database name>
+PORT=3003
+```
+
+4. Start the backend and the frontend in two terminals:
 
 ```bash
-npx json-server --watch db.json --port 3001
+npm run dev --prefix server
 ```
-
-5. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-The application will be available at [http://localhost:5173](http://localhost:5173) and server is available at [http://localhost:3001](http://localhost:3001).
+The application is available at [http://localhost:5173](http://localhost:5173), and requests to `/api` are proxied to port `3003`.
+
+### Production build
+
+```bash
+npm run build
+npm start --prefix server
+```
+
+The application is then served at [http://localhost:3003](http://localhost:3003).
+
+### Linting and tests
+
+```bash
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The end-to-end tests use the `phonebook_e2e` database by default. Stop any server running on port `3003` before starting them, because Playwright would reuse it together with its database.
+
+## ⚙️ GitHub Configuration
+
+| Name                 | Type     | Purpose                                  |
+| -------------------- | -------- | ---------------------------------------- |
+| `RENDER_DEPLOY_HOOK` | Secret   | URL that triggers the deployment         |
+| `DISCORD_WEBHOOK`    | Secret   | Webhook for the notifications            |
+| `APP_URL`            | Variable | Address of the deployed application      |
+
+The workflow token needs **read and write permissions** (Settings → Actions → General) to push version tags.
 
 ## 🚀 Demo
 
 You can view a working version of the project here:
-👉 [Vercel](https://part2-phonebook-frontend.vercel.app/)
+👉 [`Vercel`](https://part11-phonebook.vercel.app/)
 
-## 🧠 Notes
+## 📌 Conclusion
 
-- Ensure that IDs are unique and consistent.
-- Use `key` props properly when rendering lists.
-- Avoid defining components inside other components to prevent unnecessary re-renders.
-- Always handle asynchronous errors gracefully.
+This project applies the course material to my own application: automated linting and tests, deployment only after the checks pass, reviewed pull requests to a protected main branch, versioned releases, notifications and periodic health checks.
